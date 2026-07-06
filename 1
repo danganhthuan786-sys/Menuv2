@@ -1,0 +1,205 @@
+-- [[ Tải Thư Viện UI REDZ V2 ]] --
+loadstring(game:HttpGet(("https://raw.githubusercontent.com/daucobonhi/Ui-Redz-V2/refs/heads/main/UiREDzV2.lua")))()
+
+-- [[ Cấu hình Cửa Sổ Menu ]] --
+local Window = MakeWindow({
+    Hub = {
+        Title = "troll",
+        Animation = "troll"
+    },
+    Key = {
+        KeySystem = false,
+        Title = "Key System",
+        Description = "",
+        KeyLink = "",
+        Keys = {"1234"},
+        Notifi = {
+            Notifications = true,
+            CorrectKey = "Running the Script...",
+            Incorrectkey = "The key is incorrect",
+            CopyKeyLink = "Copied to Clipboard"
+        }
+    }
+})
+
+MinimizeButton({
+    Image = "http://www.roblox.com/asset/?id=101607842467260",
+    Size = {40, 40},
+    Color = Color3.fromRGB(10, 10, 10),
+    Corner = true,
+    Stroke = false,
+    StrokeColor = Color3.fromRGB(255, 0, 0)
+})
+      
+-- [[ KHỞI TẠO CÁC TABS ]] --
+local Tab1o = MakeTab({Name = "farm"})
+local Tab2o = MakeTab({Name = "fruit vs radi"})
+local Tab3o = MakeTab({Name = "event"})
+local Tab4o = MakeTab({Name = "Volcanic"})
+
+-- [[ BIẾN HỆ THỐNG ]] --
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local VirtualUser = game:GetService("VirtualUser")
+
+-- Hàm di chuyển mượt mà chung (Tween)
+local function globalTeleport(targetPos, speed)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    
+    local distance = (hrp.Position - targetPos).Magnitude
+    local duration = distance / (speed or 200)
+    
+    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Linear)
+    local tween = TweenService:Create(hrp, tweenInfo, {CFrame = CFrame.new(targetPos)})
+    
+    local bv = Instance.new("BodyVelocity")
+    bv.Velocity = Vector3.new(0,0,0)
+    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bv.Parent = hrp
+    
+    tween:Play()
+    while tween.PlaybackState == Enum.PlaybackState.Playing and (_G.AutoChest or _G.AutoFactory) do
+        task.wait()
+    end
+    bv:Destroy()
+end
+
+-- Hàm Gacha & Cất Trái
+local function GachaAndStoreFruit()
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    ReplicatedStorage.Remotes.CommF_:InvokeServer("Cousin", "Buy")
+    task.wait(1)
+    
+    for _, tool in ipairs(LocalPlayer.Backpack:GetChildren()) do
+        if tool:IsA("Tool") and (tool.Name:find("Fruit") or tool.Name:find("Trái")) then
+            ReplicatedStorage.Remotes.CommF_:InvokeServer("StoreFruit", tool.Name, tool)
+        end
+    end
+    if LocalPlayer.Character then
+        for _, tool in ipairs(LocalPlayer.Character:GetChildren()) do
+            if tool:IsA("Tool") and (tool.Name:find("Fruit") or tool.Name:find("Trái")) then
+                ReplicatedStorage.Remotes.CommF_:InvokeServer("StoreFruit", tool.Name, tool)
+            end
+        end
+    end
+end
+
+-- =======================================================================
+-- [[ CÁC NÚT TRONG TAB 1: FARM ]] --
+-- =======================================================================
+
+-- 1. Tự động đánh (Sửa lại cơ chế Click mượt hơn)
+_G.AutoClick = false
+AddButton(Tab1o, {
+    Name = "Auto Click / Fast Attack",
+    Callback = function()
+        _G.AutoClick = not _G.AutoClick
+        if _G.AutoClick then
+            print("Đã bật Tự Động Đánh")
+            task.spawn(function()
+                while _G.AutoClick do
+                    VirtualUser:CaptureController()
+                    VirtualUser:Button1Down(Vector2.new(851, 529), game.Workspace.CurrentCamera.CFrame)
+                    task.wait(0.05) -- Tốc độ đấm cực nhanh
+                end
+            end)
+        else
+            print("Đã tắt Tự Động Đánh")
+        end
+    end
+})
+
+-- 2. Tự Động Đánh Nhà Máy (MỚI THÊM)
+_G.AutoFactory = false
+local FactoryCorePos = Vector3.new(432.4, 201.5, -425.6)
+AddButton(Tab1o, {
+    Name = "Auto Farm Factory (Đánh Nhà Máy)",
+    Callback = function()
+        _G.AutoFactory = not _G.AutoFactory
+        if _G.AutoFactory then
+            print("Đã bật Auto Đánh Nhà Máy")
+            task.spawn(function()
+                while _G.AutoFactory do
+                    task.wait(0.5)
+                    local enemies = game:GetService("Workspace"):FindFirstChild("Enemies")
+                    local factoryCore = enemies and enemies:FindFirstChild("Factory Core") or game:GetService("Workspace"):FindFirstChild("Factory Core")
+                    
+                    if factoryCore and factoryCore:FindFirstChild("Humanoid") and factoryCore.Humanoid.Health > 0 then
+                        -- Nếu nhà máy mở, bay sát vào Lõi nhà máy
+                        if (LocalPlayer.Character.HumanoidRootPart.Position - factoryCore.Position).Magnitude > 15 then
+                            globalTeleport(factoryCore.Position + Vector3.new(0, 5, 0), 150)
+                        end
+                        -- Tự động kích hoạt đấm liên tục vào lõi
+                        VirtualUser:CaptureController()
+                        VirtualUser:Button1Down(Vector2.new(851, 529), game.Workspace.CurrentCamera.CFrame)
+                        
+                        -- Tự bật Haki luôn cho bạn
+                        if not LocalPlayer.Character:FindFirstChild("HasBuso") then
+                            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Buso")
+                        end
+                    else
+                        -- Nếu chưa mở hoặc bị phá, bay lên nóc nhà máy treo máy đợi
+                        if (LocalPlayer.Character.HumanoidRootPart.Position - FactoryCorePos).Magnitude > 150 then
+                            globalTeleport(FactoryCorePos + Vector3.new(0, 60, 0), 200)
+                        end
+                    end
+                end
+            end)
+        else
+            print("Đã tắt Auto Đánh Nhà Máy")
+        end
+    end
+})
+
+-- 3. Auto Rương
+_G.AutoChest = false
+_G.ChestRunning = false 
+AddButton(Tab1o, {
+    Name = "Auto Farm Chest (Delay 1s)",
+    Callback = function()
+        _G.AutoChest = not _G.AutoChest
+        if not _G.AutoChest then return end
+        if _G.ChestRunning then return end 
+        _G.ChestRunning = true
+
+        task.spawn(function()
+            while _G.AutoChest do
+                local chestFound = false
+                for _, object in ipairs(workspace:GetDescendants()) do
+                    if _G.AutoChest and object.Name:find("Chest") and object:IsA("BasePart") then
+                        chestFound = true
+                        globalTeleport(object.Position, 230)
+                        task.wait(0.2) 
+                        task.wait(1) 
+                    end
+                end
+                if not chestFound then task.wait(4) end
+                task.wait()
+            end
+            _G.ChestRunning = false 
+        end)
+    end
+})
+
+-- 4. Bật Haki tay
+AddButton(Tab1o, {
+    Name = "Auto Active Haki (Buso)",
+    Callback = function()
+        if not LocalPlayer.Character:FindFirstChild("HasBuso") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Buso")
+        end
+    end
+})
+
+-- [[ CÁC NÚT TRONG TAB 2: FRUIT ]] --
+AddButton(Tab2o, {
+    Name = "Auto Random & Store Fruit",
+    Callback = function()
+        task.spawn(function()
+            GachaAndStoreFruit()
+        end)
+    end
+})
